@@ -235,12 +235,26 @@ function snippet(line, from) {
 }
 
 /**
- * @param {Line[]} lines
- * @param {readonly string[]} source
- * @param {OnError} onError
- * @param {Set<string>} abbreviations
+ * `endColumn` is the source column of the previous sentence's last
+ * character, and `gapColumn` is the column of the whitespace before the
+ * next sentence.
+ *
+ * @typedef {{ lineNumber: number, endColumn: number, gapColumn: number }} Split
  */
-function checkParagraph(lines, source, onError, abbreviations) {
+
+/**
+ * Lines with only markup may come between `lineNumber` and
+ * `nextLineNumber`. A join covers every line break from one to the other.
+ *
+ * @typedef {{ lineNumber: number, nextLineNumber: number }} Join
+ */
+
+/**
+ * @param {Line[]} lines
+ * @param {Set<string>} abbreviations
+ * @returns {{ splits: Split[], joins: Join[] }}
+ */
+function analyseParagraph(lines, abbreviations) {
   let text = "";
   /** @type {number[]} */
   const lineStarts = [];
@@ -252,27 +266,26 @@ function checkParagraph(lines, source, onError, abbreviations) {
 
   const starts = sentenceStarts(text, lineStarts, abbreviations);
   const startSet = new Set(starts);
-  /** @type {Set<number>} */
-  const reported = new Set();
 
+  /** @type {Split[]} */
+  const splits = [];
   for (const start of starts) {
     const index = lineStarts.findLastIndex((first) => first <= start);
-    if (lineStarts[index] === start || reported.has(index)) {
+    if (lineStarts[index] === start) {
       continue;
     }
-    reported.add(index);
     const { lineNumber, columns } = lines[index];
     const previousEnd = text.slice(0, start).trimEnd().length - 1;
-    onError({
+    splits.push({
       lineNumber,
-      "detail": "Second sentence starts on the same line",
-      "context": snippet(
-        source[lineNumber - 1],
-        columns[previousEnd - lineStarts[index]],
-      ),
+      "endColumn": columns[previousEnd - lineStarts[index]],
+      // Never a line start, which keeps the whitespace before it on this line.
+      "gapColumn": columns[start - 1 - lineStarts[index]],
     });
   }
 
+  /** @type {Join[]} */
+  const joins = [];
   lines.forEach((line, index) => {
     const next = lineStarts[index + 1];
     if (
@@ -284,13 +297,43 @@ function checkParagraph(lines, source, onError, abbreviations) {
     ) {
       return;
     }
-    const sourceLine = source[line.lineNumber - 1];
-    onError({
+    joins.push({
       "lineNumber": line.lineNumber,
+      "nextLineNumber": lines[index + 1].lineNumber,
+    });
+  });
+
+  return { splits, joins };
+}
+
+/**
+ * @param {{ splits: Split[], joins: Join[] }} analysis
+ * @param {readonly string[]} source
+ * @param {OnError} onError
+ */
+function report({ splits, joins }, source, onError) {
+  /** @type {Set<number>} */
+  const reported = new Set();
+  for (const { lineNumber, endColumn } of splits) {
+    if (reported.has(lineNumber)) {
+      continue;
+    }
+    reported.add(lineNumber);
+    onError({
+      lineNumber,
+      "detail": "Second sentence starts on the same line",
+      "context": snippet(source[lineNumber - 1], endColumn),
+    });
+  }
+
+  for (const { lineNumber } of joins) {
+    const sourceLine = source[lineNumber - 1];
+    onError({
+      lineNumber,
       "detail": "Line ends mid-sentence; break at sentence boundaries only",
       "context": snippet(sourceLine, sourceLine.trimEnd().length),
     });
-  });
+  }
 }
 
 /** @type {import("markdownlint").Rule} */
@@ -312,11 +355,10 @@ const rule = {
     ]);
 
     for (const paragraph of paragraphs(params.parsers.micromark.tokens)) {
-      checkParagraph(
-        proseLines(paragraph),
+      report(
+        analyseParagraph(proseLines(paragraph), abbreviations),
         params.lines,
         onError,
-        abbreviations,
       );
     }
   },
