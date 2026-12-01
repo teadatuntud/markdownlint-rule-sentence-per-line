@@ -4,7 +4,7 @@ A [markdownlint](https://github.com/DavidAnson/markdownlint) custom rule that en
 Each line has one full sentence, and a sentence never spans two lines.
 Other semantic line break tools also allow a break at a clause boundary, which this rule forbids.
 
-The rule only reports problems and has no autofix, because prose is rewrapped by hand.
+The package also has a `sentence-per-line` command that fixes most of what the rule reports, as [Fix](#fix) describes.
 
 ## Install
 
@@ -90,6 +90,85 @@ A line may also end mid-sentence when it ends with a backslash hard break, or wh
 - A lone straight quote, such as an inch mark, makes the rest of its paragraph count as quoted text, so every later line in the paragraph is reported as ending mid-sentence.
 - A hard break made of two trailing spaces is not accepted, because it is invisible in the source.
 
+## Fix
+
+The `sentence-per-line` command rewrites the line breaks that the rule reports.
+It needs markdownlint-cli2 0.24 or later, installed in the same project, because it lints through markdownlint-cli2's API.
+
+It fixes the named files in place.
+Without a file, it fixes the files that the configuration's globs select.
+With `--stdin-filename`, it reads stdin and writes the fixed text to stdout, using the configuration for the given path.
+
+```sh
+npx sentence-per-line docs/guide.md
+npx sentence-per-line
+npx sentence-per-line --stdin-filename docs/guide.md < in.md > out.md
+```
+
+Run it from the directory that has `.markdownlint-cli2.yaml`, because markdownlint-cli2 looks for its configuration from there.
+It uses the same abbreviations, overrides, ignores and disable comments as markdownlint-cli2.
+It runs its own copy of the rule, whatever `customRules` names.
+
+A fix only changes whitespace inside a paragraph.
+
+- The whitespace before a sentence that starts mid-line becomes a line break, and the new line takes the paragraph's list indent and blockquote markers.
+- A line break inside a sentence becomes a space.
+
+The command leaves some reports for a manual fix, and prints them to stderr:
+
+- a paragraph in which a disable comment hides one of the reports
+- a split that would start a line with block syntax, such as `#`, `-`, `>` or `<`
+- a join after two trailing spaces, which are a hard break
+- a paragraph whose fix changes how the file parses, which the command checks by parsing the result
+
+The fix shares the rule's [known limits](#known-limits).
+A sentence that the rule misses is not split.
+An abbreviation missing from the list gets a line break after it, as in `Mrs.`.
+Add such words to `abbreviations`.
+A lone straight quote joins the rest of its paragraph onto one line.
+
+| Exit code | Meaning                                                  |
+| --------- | -------------------------------------------------------- |
+| 0         | No report remains, or the text came from stdin           |
+| 1         | Reports remain after fixing files                        |
+| 2         | An error, such as a configuration that does not load     |
+
+A pre-commit hook can fix the staged files and stage the result, as in this [lefthook](https://github.com/evilmartians/lefthook) job:
+
+```yaml
+pre-commit:
+  jobs:
+    - name: sentence-per-line
+      glob: "*.md"
+      run: npx sentence-per-line {staged_files}
+      stage_fixed: true
+```
+
+In Neovim, [conform.nvim](https://github.com/stevearc/conform.nvim) can run the command on save:
+
+```lua
+local util = require("conform.util")
+
+require("conform").setup({
+  formatters = {
+    ["sentence-per-line"] = {
+      command = util.from_node_modules("sentence-per-line"),
+      args = { "--stdin-filename", "$FILENAME" },
+      cwd = util.root_file({
+        ".markdownlint-cli2.yaml",
+        ".markdownlint-cli2.jsonc",
+      }),
+      require_cwd = true,
+    },
+  },
+  formatters_by_ft = { markdown = { "sentence-per-line" } },
+  format_on_save = { timeout_ms = 2000 },
+})
+```
+
+One file takes about a second to fix, mostly while markdownlint-cli2 loads.
+The timeout of 2000 ms leaves room for that.
+
 ## Develop
 
 ```sh
@@ -98,8 +177,9 @@ npm test
 npm run lint
 ```
 
-The fixtures in `test/` mark every line the rule must report with the word `FLAGME`.
+The fixtures in `test/fixtures/` mark every line the rule must report with the word `FLAGME`.
 The comment at the top of `test/rule.test.mjs` describes how the test reads them.
+`test/fix/` has the command's expected output for each fixture, and inputs of its own, which `test/fix.test.mjs` compares.
 
 ## Licence
 

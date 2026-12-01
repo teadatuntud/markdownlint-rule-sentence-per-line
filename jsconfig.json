@@ -6,7 +6,8 @@
     "noEmit": true,
     "module": "nodenext",
     "target": "es2023",
-    "strict": true
+    "strict": true,
+    "maxNodeModuleJsDepth": 0
   },
-  "include": ["**/*.mjs", "**/*.cjs", "**/*.js"]
+  "include": ["**/*.mjs", "**/*.cjs", "**/*.js", "types/*.d.ts"]
 }

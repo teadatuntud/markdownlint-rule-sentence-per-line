@@ -18,17 +18,26 @@
   "type": "module",
   "main": "./sentence-per-line.mjs",
   "exports": "./sentence-per-line.mjs",
+  "bin": {
+    "sentence-per-line": "./bin/sentence-per-line.mjs"
+  },
   "files": [
-    "sentence-per-line.mjs"
+    "sentence-per-line.mjs",
+    "fix.mjs",
+    "bin/"
   ],
   "engines": {
     "node": ">=22"
   },
   "peerDependencies": {
-    "markdownlint": ">=0.36.0"
+    "markdownlint": ">=0.36.0",
+    "markdownlint-cli2": ">=0.24.0"
   },
   "peerDependenciesMeta": {
     "markdownlint": {
+      "optional": true
+    },
+    "markdownlint-cli2": {
       "optional": true
     }
   },

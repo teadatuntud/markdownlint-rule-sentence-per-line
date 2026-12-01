@@ -369,7 +369,8 @@ export function createRule(listener) {
     ),
     "tags": ["whitespace", "prose"],
     "parser": "micromark",
-    // fixInfo is left out because prose is rewrapped by hand.
+    // fixInfo is left out, because joining two lines takes edits on both
+    // lines for a single report. fix.mjs rewrites whole paragraphs instead.
     "function": (params, onError) => {
       /** @type {string[]} */
       const configured = params.config.abbreviations ?? [];
