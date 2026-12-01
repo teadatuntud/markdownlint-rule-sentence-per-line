@@ -22,7 +22,7 @@ Use the view! macro to build the tree, and this line is FLAGME.
 
 ## Two sentences in a parenthesis
 
-A parenthesis may hold two sentences (The first ends here, so this line is FLAGME.
+A parenthesis may contain two sentences (The first ends here, so this line is FLAGME.
 The second follows on the next line.) and the paragraph ends.
 
 ## A lone straight quote

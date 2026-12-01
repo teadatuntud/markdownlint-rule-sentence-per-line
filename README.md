@@ -1,7 +1,7 @@
 # markdownlint-rule-sentence-per-line
 
 A [markdownlint](https://github.com/DavidAnson/markdownlint) custom rule that enforces strict semantic line breaks.
-Each line holds one full sentence, and a sentence never spans two lines.
+Each line has one full sentence, and a sentence never spans two lines.
 Other semantic line break tools also allow a break at a clause boundary, which this rule forbids.
 
 The rule only reports problems and has no autofix, because prose is rewrapped by hand.
@@ -64,7 +64,7 @@ config:
 The rule checks every paragraph, including those in list items and blockquotes, and skips HTML blocks.
 It reports a line for either of these two problems.
 
-- "Second sentence starts on the same line" for a line that holds a sentence end with more text after it.
+- "Second sentence starts on the same line" for a line that has a sentence end with more text after it.
 - "Line ends mid-sentence" for a line before the last line of a paragraph that does not end at a sentence end.
 
 The last line of a paragraph may end without a full stop, so a heading-like fragment is accepted there.
@@ -79,14 +79,14 @@ These do not count as sentence ends:
 - a full stop inside an open parenthesis or double quotation, even across a line break
 
 A line that ends in a full stop, question mark, or exclamation mark ends its sentence, so the next line may start with a lowercase command name.
-A line may also end mid-sentence when it ends with a backslash hard break, or when it holds a single token such as a long URL or path.
+A line may also end mid-sentence when it ends with a backslash hard break, or when it has a single token such as a long URL or path.
 
 ## Known limits
 
 - A sentence that ends in a listed abbreviation is missed when a second sentence follows it on the same line.
 - A sentence that starts with a lowercase word or a digit in the middle of a line is read as the previous sentence continuing.
 - A question mark or exclamation mark ends a sentence even when a lowercase word follows it, as in `view! macro`.
-- A parenthesis that holds two sentences counts as one sentence, so a line break between them is reported.
+- A parenthesis with two sentences counts as one sentence, so a line break between them is reported.
 - A lone straight quote, such as an inch mark, makes the rest of its paragraph count as quoted text, so every later line in the paragraph is reported as ending mid-sentence.
 - A hard break made of two trailing spaces is not accepted, because it is invisible in the source.
 

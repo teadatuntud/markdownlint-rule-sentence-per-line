@@ -66,7 +66,7 @@ Parenthetical endings work too (as here).
 A question ends a sentence?
 So does an exclamation!
 
-## Quotations that hold a full stop
+## Quotations with a full stop
 
 A tagline ("The right partner is in your dome." with a subtitle beneath it) sets the tone.
 
@@ -121,10 +121,10 @@ The screenshots follow, so this line is FLAGME
 
 ## Blocks the rule must not touch
 
-<p>An HTML block is not checked. It may hold two sentences.</p>
+<p>An HTML block is not checked. It may contain two sentences.</p>
 
 <!--
-A comment is not checked. It may hold two sentences.
+A comment is not checked. It may contain two sentences.
 -->
 
 | Column | Meaning |

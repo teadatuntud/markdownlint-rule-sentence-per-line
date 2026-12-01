@@ -109,7 +109,7 @@ function proseLines(paragraph) {
 
   walk(paragraph.children);
 
-  // A line may hold only markup, such as a footnote call.
+  // A line may contain only markup, such as a footnote call.
   return lines.flatMap((line) => {
     const lead = line.text.search(/\S/);
     return lead === -1
@@ -296,7 +296,7 @@ function checkParagraph(lines, source, onError, abbreviations) {
 /** @type {import("markdownlint").Rule} */
 const rule = {
   "names": ["sentence-per-line"],
-  "description": "Each line holds exactly one sentence",
+  "description": "Each line has exactly one sentence",
   "information": new URL(
     "https://github.com/teadatuntud/markdownlint-rule-sentence-per-line#readme",
   ),
