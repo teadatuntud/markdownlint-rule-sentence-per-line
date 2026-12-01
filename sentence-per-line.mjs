@@ -336,32 +336,67 @@ function report({ splits, joins }, source, onError) {
   }
 }
 
-/** @type {import("markdownlint").Rule} */
-const rule = {
-  "names": ["sentence-per-line"],
-  "description": "Each line has exactly one sentence",
-  "information": new URL(
-    "https://github.com/teadatuntud/markdownlint-rule-sentence-per-line#readme",
-  ),
-  "tags": ["whitespace", "prose"],
-  "parser": "micromark",
-  // fixInfo is left out because prose is rewrapped by hand.
-  "function": (params, onError) => {
-    /** @type {string[]} */
-    const configured = params.config.abbreviations ?? [];
-    const abbreviations = new Set([
-      ...ABBREVIATIONS,
-      ...configured.map((word) => word.toLowerCase()),
-    ]);
+/**
+ * Has one file's tokens and the paragraphs whose line breaks disagree with
+ * their sentences. Line numbers leave out the front matter.
+ *
+ * @typedef {{
+ *   name: string,
+ *   frontMatterLines: number,
+ *   tokens: Token[],
+ *   paragraphs: {
+ *     startLine: number,
+ *     endLine: number,
+ *     startColumn: number,
+ *     splits: Split[],
+ *     joins: Join[],
+ *   }[],
+ * }} Analysis
+ */
 
-    for (const paragraph of paragraphs(params.parsers.micromark.tokens)) {
-      report(
-        analyseParagraph(proseLines(paragraph), abbreviations),
-        params.lines,
-        onError,
-      );
-    }
-  },
-};
+/**
+ * Builds the rule. The optional listener receives each file's analysis.
+ *
+ * @param {(analysis: Analysis) => void} [listener]
+ * @returns {import("markdownlint").Rule}
+ */
+export function createRule(listener) {
+  return {
+    "names": ["sentence-per-line"],
+    "description": "Each line has exactly one sentence",
+    "information": new URL(
+      "https://github.com/teadatuntud/markdownlint-rule-sentence-per-line#readme",
+    ),
+    "tags": ["whitespace", "prose"],
+    "parser": "micromark",
+    // fixInfo is left out because prose is rewrapped by hand.
+    "function": (params, onError) => {
+      /** @type {string[]} */
+      const configured = params.config.abbreviations ?? [];
+      const abbreviations = new Set([
+        ...ABBREVIATIONS,
+        ...configured.map((word) => word.toLowerCase()),
+      ]);
 
-export default rule;
+      /** @type {Analysis["paragraphs"]} */
+      const found = [];
+      for (const paragraph of paragraphs(params.parsers.micromark.tokens)) {
+        const analysis = analyseParagraph(proseLines(paragraph), abbreviations);
+        report(analysis, params.lines, onError);
+        if (analysis.splits.length > 0 || analysis.joins.length > 0) {
+          const { startLine, endLine, startColumn } = paragraph;
+          found.push({ startLine, endLine, startColumn, ...analysis });
+        }
+      }
+
+      listener?.({
+        "name": params.name,
+        "frontMatterLines": params.frontMatterLines.length,
+        "tokens": params.parsers.micromark.tokens,
+        "paragraphs": found,
+      });
+    },
+  };
+}
+
+export default createRule();
