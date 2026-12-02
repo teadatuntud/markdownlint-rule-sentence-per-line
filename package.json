@@ -1,6 +1,6 @@
 {
   "name": "markdownlint-rule-sentence-per-line",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "A markdownlint rule that requires one full sentence per line",
   "keywords": [
     "markdownlint",
